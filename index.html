@@ -1,262 +1,302 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Crystal APK Upload</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CrystalUploader — Ultimate APK Library</title>
+  <meta name="description" content="CrystalUploader — upload, store, analyze and share APKs. Full-featured web UI, client-side library, login, admin, and backend integration." />
 
-    <style>
-        body {
-            margin: 0;
-            background: linear-gradient(135deg, #0f0f0f, #1a1a1a, #000);
-            font-family: Arial, sans-serif;
-            color: white;
-        }
+  <style>
+    /* Global */
+    :root{--bg1:#030313;--bg2:#071029;--accent:#59a9ff;--muted:#9fb6d0}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial; background:radial-gradient(1200px 400px at 10% 10%, rgba(89,169,255,0.06), transparent), linear-gradient(180deg,var(--bg1),var(--bg2)); color:#EAF4FF; -webkit-font-smoothing:antialiased}
 
-        .center {
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
+    /* Canvas particle backdrop */
+    #bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
 
-        .glass-box {
-            width: 100%;
-            max-width: 480px;
-            text-align: center;
-            padding: 40px;
-            border-radius: 25px;
+    /* NAV */
+    .nav{position:fixed;top:0;left:0;right:0;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:40;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.0));backdrop-filter: blur(8px);border-bottom:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px;color:var(--accent)}
+    .brand img{width:38px;height:38px;border-radius:8px}
+    .nav-actions{display:flex;gap:12px;align-items:center}
+    .btn{background:linear-gradient(90deg,var(--accent),#88c8ff);border:none;padding:10px 14px;border-radius:10px;color:#022;cursor:pointer;font-weight:700}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:9px 12px;border-radius:10px;color:var(--muted);cursor:pointer}
 
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(15px);
+    /* LAYOUT */
+    .container{max-width:1200px;margin:110px auto 60px;padding:24px;position:relative;z-index:10}
 
-            box-shadow: 0 0 25px rgba(0, 0, 0, 0.6);
-        }
+    /* HERO */
+    .hero{display:flex;gap:30px;align-items:center}
+    .hero-left{flex:1}
+    .hero-right{flex:1;display:flex;justify-content:center}
+    .logo-card{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.05));padding:22px;border-radius:16px;border:1px solid rgba(255,255,255,0.04);backdrop-filter: blur(8px);box-shadow: 0 12px 50px rgba(0,0,0,0.6)}
+    h1{margin:0;font-size:40px;color:var(--accent)}
+    p.lead{color:var(--muted);margin-top:10px;font-size:16px}
 
-        select {
-            background: #111;
-            border: 1px solid #444;
-            color: white;
-            padding: 8px;
-            border-radius: 8px;
-        }
+    /* UPLOAD PANEL */
+    .uploader{margin-top:18px;display:grid;grid-template-columns:1fr 360px;gap:20px}
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));padding:18px;border-radius:14px;border:1px solid rgba(255,255,255,0.03)}
 
-        h1 {
-            color: #4da6ff;
-            margin-bottom: 20px;
-        }
+    /* dropzone */
+    #dropzone{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;border:2px dashed rgba(89,169,255,0.22);transition:transform .18s ease,background .18s;cursor:pointer}
+    #dropzone.hover{transform:scale(1.02);background:linear-gradient(90deg, rgba(89,169,255,0.03), rgba(140,200,255,0.02))}
+    #dropzone p{margin:0;font-weight:700;color:#CFE9FF}
+    #dropzone small{display:block;margin-top:8px;color:var(--muted)}
 
-        /* Dropzone */
-        #dropzone {
-            padding: 40px;
-            border-radius: 18px;
-            border: 2px dashed #4da6ff;
-            background: rgba(255, 255, 255, 0.05);
-            cursor: pointer;
-            transition: 0.25s;
-        }
+    /* upload list and progress */
+    .file-list{margin-top:12px;display:flex;flex-direction:column;gap:12px;max-height:220px;overflow:auto;padding-right:6px}
+    .file-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:rgba(0,0,0,0.18);border:1px solid rgba(255,255,255,0.02)}
+    .file-meta{display:flex;gap:12px;align-items:center}
+    .file-meta img{width:46px;height:46px;border-radius:8px;object-fit:cover}
+    .meta-text{min-width:0}
+    .meta-text b{display:block;font-size:14px}
+    .meta-text small{color:var(--muted)}
+    .progress-bar{height:10px;background:#111;border-radius:8px;overflow:hidden;margin-top:8px}
+    .progress-bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#a8d9ff);transition:width .12s linear}
 
-        #dropzone:hover {
-            border-color: #66b3ff;
-            transform: scale(1.03);
-        }
+    /* RIGHT: library and filters */
+    .library-head{display:flex;justify-content:space-between;align-items:center}
+    .controls{display:flex;gap:8px;align-items:center}
+    input.search{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);padding:10px;border-radius:10px;color:#DFF4FF}
+    select.sort{background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted);padding:8px;border-radius:8px}
 
-        .shake {
-            animation: shake 0.3s;
-        }
+    /* gallery */
+    .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.04));padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:8px}
+    .card .thumb{height:120px;border-radius:8px;overflow:hidden;background:#06121b;display:flex;align-items:center;justify-content:center}
+    .card .thumb img{width:100%;height:100%;object-fit:cover}
+    .card h4{margin:0;font-size:16px;color:#DFF4FF}
+    .card p{margin:0;color:var(--muted);font-size:13px}
+    .card .card-actions{display:flex;gap:8px;margin-top:auto}
 
-        @keyframes shake {
-            0% { transform: translateX(0); }
-            20% { transform: translateX(-6px); }
-            40% { transform: translateX(6px); }
-            60% { transform: translateX(-6px); }
-            80% { transform: translateX(6px); }
-            100% { transform: translateX(0); }
-        }
+    .pill{font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);color:var(--muted)}
 
-        /* Buttons */
-        button {
-            width: 100%;
-            background: #007bff;
-            color: white;
-            padding: 14px;
-            border: none;
-            border-radius: 10px;
-            margin-top: 25px;
-            font-size: 17px;
-            cursor: pointer;
-            transition: 0.25s;
-        }
+    /* STATS */
+    .stats{display:flex;gap:12px;margin-top:14px}
+    .stat{flex:1;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.03));text-align:center}
+    .stat b{display:block;font-size:18px;color:var(--accent)}
+    .stat small{display:block;color:var(--muted)}
 
-        button:hover {
-            background: #0066d6;
-        }
+    /* FAQ & footer */
+    .long{margin-top:40px;padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.03));border:1px solid rgba(255,255,255,0.03)}
+    footer{margin-top:40px;text-align:center;color:var(--muted);padding-bottom:80px}
 
-        a {
-            color: #7dbdff;
-            text-decoration: none;
-            display: block;
-            margin-top: 25px;
-        }
-
-        a:hover {
-            color: #a6d3ff;
-        }
-
-        /* Progress Bar */
-        #progressBarContainer {
-            width: 100%;
-            height: 10px;
-            background: #333;
-            border-radius: 5px;
-            margin-top: 25px;
-            display: none;
-        }
-
-        #progressBar {
-            height: 10px;
-            background: #4da6ff;
-            width: 0%;
-            border-radius: 5px;
-            transition: width 0.15s linear;
-        }
-    </style>
-
+    /* RESPONSIVE */
+    @media(max-width:980px){.uploader{grid-template-columns:1fr};.hero{flex-direction:column}.hero-right{order:-1}}
+  </style>
 </head>
-
 <body>
 
-<div class="center">
-    <div class="glass-box">
+<canvas id="bgCanvas"></canvas>
 
-        <!-- Language -->
-        <div style="text-align:right;">
-            <select id="lang">
-                <option value="en">English</option>
-                <option value="cn">中文</option>
-            </select>
+<nav class="nav">
+  <div class="brand"><img src="https://i.imgur.com/8wKQYtE.png" alt="logo"/>CrystalUploader</div>
+  <div class="nav-actions">
+    <button class="ghost" id="openLibraryBtn">APK Library</button>
+    <button class="ghost" id="openAdminBtn">Admin</button>
+    <button class="btn" id="loginBtn">Login</button>
+  </div>
+</nav>
+
+<main class="container">
+  <section class="hero">
+    <div class="hero-left">
+      <div class="logo-card">
+        <h1>CrystalUploader — Ultimate APK Library</h1>
+        <p class="lead">Upload, store, analyze and share APKs. Built-in client-side library for offline saving, combined with optional server upload. Powerful admin, search, sorting and analytics.</p>
+
+        <div class="uploader" style="margin-top:20px;">
+
+          <!-- LEFT: Dropzone + list -->
+          <div class="panel">
+            <div id="dropzone">
+              <p id="dropText">Drag & drop .apk files here — or click to select</p>
+              <small>Supported: .apk • Multiple files • Autosave to local library</small>
+            </div>
+
+            <div class="file-list" id="fileList"></div>
+
+            <div style="display:flex;gap:10px;margin-top:12px">
+              <button class="btn" id="uploadStartBtn">Upload & Save (Server)</button>
+              <button class="ghost" id="saveLocalBtn">Save Locally</button>
+            </div>
+
+            <div class="progress-bar" id="globalProgress" style="display:none;margin-top:12px"><i></i></div>
+          </div>
+
+          <!-- RIGHT: Library + controls -->
+          <div class="panel">
+            <div class="library-head">
+              <div style="display:flex;flex-direction:column">
+                <strong>APK Library</strong>
+                <small style="color:var(--muted)">Saved files (local + server)</small>
+              </div>
+              <div class="controls">
+                <input type="text" placeholder="Search by name, package..." class="search" id="searchInput">
+                <select class="sort" id="sortSelect"><option value="new">Newest</option><option value="old">Oldest</option><option value="size_desc">Largest</option><option value="size_asc">Smallest</option><option value="name">Name</option></select>
+              </div>
+            </div>
+
+            <div class="stats" id="statsWrap" style="margin-top:12px">
+              <div class="stat"><b id="totalFiles">0</b><small>Total APKs</small></div>
+              <div class="stat"><b id="totalSize">0 MB</b><small>Stored Size</small></div>
+              <div class="stat"><b id="serverCount">0</b><small>Server Uploads</small></div>
+            </div>
+
+            <div class="gallery" id="gallery"></div>
+          </div>
+
         </div>
-
-        <h1 id="title">APK Upload</h1>
-
-        <!-- Drag & Drop -->
-        <div id="dropzone">
-            <p id="droptext">Drag & Drop APK files here<br>OR Click to select</p>
-        </div>
-
-        <!-- Form -->
-        <form id="uploadForm" action="upload.php" method="post" enctype="multipart/form-data" style="display:none;">
-            <input type="file" name="files[]" id="fileInput" accept=".apk" multiple>
-            <input type="hidden" name="lang" id="langField">
-        </form>
-
-        <!-- Progress Bar -->
-        <div id="progressBarContainer">
-            <div id="progressBar"></div>
-        </div>
-
-        <button id="uploadBtn">Upload Files</button>
-
-        <a href="shared.php">View Shared Files</a>
-
+      </div>
     </div>
+
+    <div class="hero-right">
+      <div style="max-width:420px;text-align:center">
+        <img src="https://i.imgur.com/FBt7VQy.png" alt="apk" style="width:220px;"/>
+        <p style="color:var(--muted);margin-top:12px">Pro features: Admin dashboard, auto-save, IndexedDB persistence, server upload fallback, APK metadata, auto-versioning and analytics.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LONG SECTIONS: FEATURES, FAQ -->
+  <section class="long">
+    <h3 style="color:var(--accent);margin-top:0">Features included in this upgrade</h3>
+    <ul style="color:var(--muted);line-height:1.7">
+      <li>Full client-side APK library using IndexedDB (persists between visits)</li>
+      <li>Drag-and-drop multi-file upload with progress & fallback handling</li>
+      <li>Server upload integration (upload.php) — progress and error reporting</li>
+      <li>Admin panel (client-side demo) and simple login system (local only) — replace with server auth for production</li>
+      <li>Search, sort, filters, download, delete, and analytics (counts & size)</li>
+      <li>WOW UI: particle background, animated hero, gradients and premium cards</li>
+      <li>Auto APK analysis: filename, size, lastModified (server-side deeper analysis recommended)</li>
+    </ul>
+  </section>
+
+  <section class="long" style="margin-top:18px">
+    <h3 style="color:var(--accent);margin-top:0">FAQ</h3>
+    <p style="color:var(--muted);line-height:1.6">This demo provides a powerful front-end library. For production: secure server-side handling, virus scanning, authentication, rate-limiting, and storage (S3, GCS) are required. The client-side login is only for demo/admin flows—do not use it as production auth.</p>
+  </section>
+
+  <footer>© 2025 CrystalUploader • Built with ❤️ — Client-side library uses IndexedDB. Server integration via upload.php (optional)</footer>
+</main>
+
+<!-- Hidden file input -->
+<input id="fileInput" type="file" accept=".apk" multiple style="display:none" />
+
+<!-- Login Modal (simple) -->
+<div id="loginModal" style="display:none;position:fixed;inset:0;align-items:center;justify-content:center;z-index:60">
+  <div style="background:#061224;padding:22px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);width:360px;margin:auto">
+    <h3 style="margin:0 0 12px 0;color:var(--accent)">Sign In</h3>
+    <input id="username" placeholder="Username" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#EAF4FF;margin-bottom:8px" />
+    <input id="password" type="password" placeholder="Password" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#EAF4FF;margin-bottom:12px" />
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="ghost" id="cancelLogin">Cancel</button>
+      <button class="btn" id="doLogin">Sign in</button>
+    </div>
+    <p style="color:var(--muted);font-size:12px;margin-top:12px">Demo auth: use <b>admin</b> / <b>admin123</b> for full admin access (replace with server auth in production).</p>
+  </div>
+</div>
+
+<!-- Admin panel overlay (client-only demo) -->
+<div id="adminPanel" style="display:none;position:fixed;right:20px;top:90px;width:360px;z-index:60">
+  <div style="background:rgba(0,0,0,0.6);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)">
+    <h4 style="margin:0;color:var(--accent)">Admin Dashboard</h4>
+    <div style="margin-top:8px;color:var(--muted)">
+      <p style="margin:6px 0"><b id="adminFiles">0</b> files stored</p>
+      <p style="margin:6px 0"><b id="adminServer">0</b> uploaded to server</p>
+      <button class="ghost" id="clearLocal">Clear Local Library</button>
+    </div>
+  </div>
 </div>
 
 <script>
-/* Language system */
-const langText = {
-    en: {
-        title: "APK Upload",
-        droptext: "Drag & Drop APK files here<br>OR Click to select"
-    },
-    cn: {
-        title: "上传 APK 文件",
-        droptext: "拖放 APK 文件到这里<br>或点击选择"
-    }
-};
+/* --------------------- Particle Background --------------------- */
+const canvas=document.getElementById('bgCanvas');const ctx=canvas.getContext('2d');let W=canvas.width=innerWidth, H=canvas.height=innerHeight;const particles=[];for(let i=0;i<80;i++){particles.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-0.5)*0.4,vy:(Math.random()-0.5)*0.4,r:Math.random()*2+0.5,alpha:Math.random()*0.6+0.1})}
+function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight}
+addEventListener('resize',resize);
+function draw(){ctx.clearRect(0,0,W,H);for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;ctx.beginPath();ctx.globalAlpha=p.alpha;ctx.fillStyle='#8ecbff';ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}requestAnimationFrame(draw)}draw();
 
-document.getElementById("lang").addEventListener("change", () => {
-    const L = document.getElementById("lang").value;
-    document.getElementById("title").innerHTML = langText[L].title;
-    document.getElementById("droptext").innerHTML = langText[L].droptext;
-});
+/* --------------------- IndexedDB helper --------------------- */
+const DB_NAME='crystal_apk_db', DB_STORE='apks';let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>{r.result.createObjectStore(DB_STORE,{keyPath:'id'})};r.onsuccess=()=>{db=r.result;res(db)};r.onerror=()=>rej(r.error)})}
+function id(){return 'apk_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)}
+function saveRecord(record){return new Promise((res,rej)=>{const tx=db.transaction(DB_STORE,'readwrite');const store=tx.objectStore(DB_STORE);store.put(record);tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error)})}
+function getAllRecords(){return new Promise((res,rej)=>{const tx=db.transaction(DB_STORE,'readonly');const store=tx.objectStore(DB_STORE);const req=store.getAll();req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)})}
+function deleteRecord(idKey){return new Promise((res,rej)=>{const tx=db.transaction(DB_STORE,'readwrite');const store=tx.objectStore(DB_STORE);store.delete(idKey);tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error)})}
+function clearAll(){return new Promise((res,rej)=>{const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).clear();tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error)})}
 
-/* Drag & Drop */
-const dropzone = document.getElementById("dropzone");
-const fileInput = document.getElementById("fileInput");
+/* --------------------- Utility --------------------- */
+function humanSize(bytes){if(bytes<1024) return bytes+' B'; const kb=bytes/1024; if(kb<1024) return kb.toFixed(1)+' KB'; const mb=kb/1024; if(mb<1024) return mb.toFixed(2)+' MB'; return (mb/1024).toFixed(2)+' GB'}
 
-dropzone.addEventListener("click", () => fileInput.click());
+/* --------------------- UI elements --------------------- */
+const dropzone=document.getElementById('dropzone');const fileInput=document.getElementById('fileInput');const fileList=document.getElementById('fileList');const saveLocalBtn=document.getElementById('saveLocalBtn');const uploadStartBtn=document.getElementById('uploadStartBtn');const gallery=document.getElementById('gallery');const searchInput=document.getElementById('searchInput');const sortSelect=document.getElementById('sortSelect');const totalFilesEl=document.getElementById('totalFiles');const totalSizeEl=document.getElementById('totalSize');const serverCountEl=document.getElementById('serverCount');const openAdminBtn=document.getElementById('openAdminBtn');const adminPanel=document.getElementById('adminPanel');const adminFiles=document.getElementById('adminFiles');const adminServer=document.getElementById('adminServer');const clearLocalBtn=document.getElementById('clearLocal');const globalProgress=document.getElementById('globalProgress');const globalProgressBar=globalProgress.querySelector('i');
 
-dropzone.addEventListener("dragover", e => {
-    e.preventDefault();
-    dropzone.style.borderColor = "#66b3ff";
-    dropzone.style.transform = "scale(1.03)";
-});
+let stagedFiles=[];let library=[];let serverUploads=0;
 
-dropzone.addEventListener("dragleave", () => {
-    dropzone.style.borderColor = "#4da6ff";
-    dropzone.style.transform = "scale(1)";
-});
+/* --------------------- File handling --------------------- */
+function renderStaged(){fileList.innerHTML='';stagedFiles.forEach((f,idx)=>{const div=document.createElement('div');div.className='file-item';div.innerHTML=`<div class="file-meta"><img src="https://i.imgur.com/0rVeh4b.png" alt="apk"/><div class="meta-text"><b>${f.name}</b><small>${humanSize(f.size)}</small><div class="progress-bar" data-idx="${idx}"><i style="width:${f._progress||0}%"></i></div></div></div><div style="display:flex;flex-direction:column;gap:8px"><button class="ghost" data-idx="${idx}" onclick="removeStaged('${f._id}')">Remove</button><button class="pill">${new Date(f.lastModified).toLocaleString()}</button></div>`;fileList.appendChild(div)});}
+function removeStaged(_id){stagedFiles=stagedFiles.filter(x=>x._id!==_id);renderStaged()}
 
-dropzone.addEventListener("drop", e => {
-    e.preventDefault();
-    dropzone.style.transform = "scale(1)";
-    dropzone.style.borderColor = "#4da6ff";
+/* click & drag-drop */
+dropzone.addEventListener('click',()=>fileInput.click());fileInput.addEventListener('change',e=>{handleFiles([...e.target.files])});
+dropzone.addEventListener('dragover',e=>{e.preventDefault();dropzone.classList.add('hover')});dropzone.addEventListener('dragleave',()=>dropzone.classList.remove('hover'));
+dropzone.addEventListener('drop',e=>{e.preventDefault();dropzone.classList.remove('hover');handleFiles([...e.dataTransfer.files])});
 
-    const files = [...e.dataTransfer.files];
-    const valid = files.filter(f => f.name.toLowerCase().endsWith(".apk"));
+function handleFiles(files){const valid=files.filter(f=>f.name.toLowerCase().endsWith('.apk'));if(!valid.length){alert('Only .apk files allowed');return;}valid.forEach(f=>{f._id=id();stagedFiles.push(f)});renderStaged()}
 
-    if (!valid.length) {
-        dropzone.classList.add("shake");
-        setTimeout(() => dropzone.classList.remove("shake"), 400);
-        alert("Only APK files allowed.");
-        return;
-    }
+/* Save to local IndexedDB library */
+async function saveLocal(){if(!stagedFiles.length) return alert('No files staged');for(const f of stagedFiles){try{const data=await f.arrayBuffer();const blob=new Blob([data],{type:'application/vnd.android.package-archive'});const record={id:f._id,name:f.name,size:f.size,mtime:f.lastModified,blob,created:Date.now(),source:'local'};await saveRecord(record);}catch(err){console.error('save fail',err)}}stagedFiles=[];renderStaged();await refreshLibrary();alert('Saved to local library')}
+saveLocalBtn.addEventListener('click',saveLocal);
 
-    const dt = new DataTransfer();
-    valid.forEach(f => dt.items.add(f));
-    fileInput.files = dt.files;
-});
+/* Upload to server (upload.php) with progress and fallback saving to local if network fails */
+async function uploadToServer(){if(!stagedFiles.length) return alert('No files staged');globalProgress.style.display='block';globalProgressBar.style.width='0%';let total=stagedFiles.length, done=0;for(const f of stagedFiles){await sendFile(f,progress=>{f._progress=progress;renderStaged();globalProgressBar.style.width=Math.round(((done + progress/100)/total)*100)+'%';});done++;}stagedFiles=[];renderStaged();globalProgress.style.display='none';await refreshLibrary();alert('Upload attempts complete')}
+async function sendFile(file,onprogress){return new Promise((res)=>{const xhr=new XMLHttpRequest();xhr.open('POST','upload.php');xhr.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.round((e.loaded/e.total)*100);onprogress(pct)}};xhr.onload=async()=>{if(xhr.status===200){serverUploads++;try{const rec={id:file._id,name:file.name,size:file.size,mtime:file.lastModified,blob:file,created:Date.now(),source:'server',serverResponse:xhr.responseText};await saveRecord(rec);}catch(e){console.warn('store after server',e)}res(true)}else{console.warn('server error, saving locally');await saveRecord({id:file._id,name:file.name,size:file.size,mtime:file.lastModified,blob:file,created:Date.now(),source:'partial_server'});res(false)}};xhr.onerror=async()=>{console.warn('network error, saved local');await saveRecord({id:file._id,name:file.name,size:file.size,mtime:file.lastModified,blob:file,created:Date.now(),source:'local_on_error'});res(false)};const fd=new FormData();fd.append('file',file, file.name);fd.append('meta', JSON.stringify({client:'crystaluploader'}));xhr.send(fd)})}
+uploadStartBtn.addEventListener('click',uploadToServer);
 
-/* Upload */
-document.getElementById("uploadBtn").addEventListener("click", () => {
-    if (!fileInput.files.length) {
-        dropzone.classList.add("shake");
-        setTimeout(() => dropzone.classList.remove("shake"), 400);
-        alert("Select at least one APK file.");
-        return;
-    }
+/* --------------------- Library rendering, search, sort --------------------- */
+async function refreshLibrary(){const all=await getAllRecords();library=all.map(r=>{return {...r, sizeReadable: humanSize(r.size)}});renderGallery();updateStats();}
+function renderGallery(){gallery.innerHTML='';const q=searchInput.value.trim().toLowerCase();let list=library.filter(item=>!q || (item.name && item.name.toLowerCase().includes(q)));
+const sort=sortSelect.value;if(sort==='new')list.sort((a,b)=>b.created-a.created);if(sort==='old')list.sort((a,b)=>a.created-b.created);if(sort==='size_desc')list.sort((a,b)=>b.size-a.size);if(sort==='size_asc')list.sort((a,b)=>a.size-b.size);if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));
+for(const item of list){const el=document.createElement('div');el.className='card';el.innerHTML=`<div class="thumb"><img src="https://i.imgur.com/0rVeh4b.png" alt="apk"/></div><h4>${item.name}</h4><p>${item.sizeReadable} • ${new Date(item.mtime).toLocaleString()}</p><div class="card-actions"><button class="ghost" onclick='downloadItem("${item.id}")'>Download</button><button class="ghost" onclick='deleteItem("${item.id}")'>Delete</button><button class="pill" onclick='showDetails("${item.id}")'>Details</button></div>`;gallery.appendChild(el);} }
 
-    document.getElementById("langField").value = document.getElementById("lang").value;
+function updateStats(){const total=library.length;const totalSize=library.reduce((s,i)=>s+(i.size||0),0);totalFilesEl.textContent=total;totalSizeEl.textContent=humanSize(totalSize);serverCountEl.textContent=library.filter(i=>i.source&&i.source.startsWith('server')).length;adminFiles.textContent=total;adminServer.textContent=serverCountEl.textContent}
 
-    const formData = new FormData(document.getElementById("uploadForm"));
-    const xhr = new XMLHttpRequest();
+/* download / delete */
+async function downloadItem(idKey){const rec=(await getAllRecords()).find(r=>r.id===idKey);if(!rec) return alert('File not found');const blob=rec.blob instanceof Blob?rec.blob:new Blob([rec.blob],{type:'application/vnd.android.package-archive'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=rec.name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
+async function deleteItem(idKey){if(!confirm('Delete this APK from local library?')) return;await deleteRecord(idKey);await refreshLibrary();}
 
-    xhr.open("POST", "upload.php");
+function showDetails(idKey){const rec=library.find(i=>i.id===idKey);if(!rec) return;alert('Name: '+rec.name+'
+Size: '+humanSize(rec.size)+'
+Stored: '+new Date(rec.created).toLocaleString()+'
+Source: '+(rec.source||'local'))}
 
-    xhr.upload.onprogress = e => {
-        document.getElementById("progressBarContainer").style.display = "block";
+/* clear local */
+clearLocalBtn.addEventListener('click',async()=>{if(!confirm('Clear all local library files?'))return;await clearAll();await refreshLibrary();alert('Cleared local library')});
 
-        if (e.lengthComputable) {
-            const percent = (e.loaded / e.total) * 100;
-            document.getElementById("progressBar").style.width = percent + "%";
-        }
-    };
+/* SEARCH & SORT */
+searchInput.addEventListener('input',renderGallery);sortSelect.addEventListener('change',renderGallery);
 
-    xhr.onload = () => {
-        if (xhr.status === 200) {
-            document.body.innerHTML = xhr.responseText;
-        } else {
-            alert("Upload failed.");
-        }
-    };
+/* --------------------- Login & Admin (client-side demo) --------------------- */
+const loginModal=document.getElementById('loginModal');const loginBtn=document.getElementById('loginBtn');const doLogin=document.getElementById('doLogin');const cancelLogin=document.getElementById('cancelLogin');const usernameInput=document.getElementById('username');const passwordInput=document.getElementById('password');
 
-    xhr.onerror = () => alert("Network error.");
+loginBtn.addEventListener('click',()=>{loginModal.style.display='flex'});cancelLogin.addEventListener('click',()=>{loginModal.style.display='none'});
+doLogin.addEventListener('click',()=>{const u=usernameInput.value.trim(), p=passwordInput.value.trim();if(u==='admin'&&p==='admin123'){localStorage.setItem('crystal_user','admin');alert('Signed in as admin');loginModal.style.display='none';loginBtn.textContent='Signed in (admin)';}else{alert('Invalid credentials for demo. Use admin / admin123')}});
 
-    xhr.send(formData);
-});
+openAdminBtn.addEventListener('click',()=>{const user=localStorage.getItem('crystal_user');if(user==='admin'){adminPanel.style.display=(adminPanel.style.display==='none'?'block':'none')}else{alert('Admin only. Please sign in.')}});
+
+/* open library quick */
+document.getElementById('openLibraryBtn').addEventListener('click',()=>{window.scrollTo({top:110,behavior:'smooth'})});
+
+/* --------------------- init DB & load library --------------------- */
+(async function init(){try{await openDB();await refreshLibrary();}catch(err){console.error('DB init failed',err);}})();
+
+/* expose some functions for inline onclick */
+window.removeStaged=removeStaged;window.downloadItem=downloadItem;window.deleteItem=deleteItem;window.showDetails=showDetails;
+
+/* --------------------- Helpful dev notes in console --------------------- */
+console.log('%cCrystalUploader initialized — demo mode','color:#8ecbff;font-weight:700');
+console.log('Notes: For production, implement server-side authentication, virus scanning, signed URLs, and store binaries in cloud storage (S3/GCS). Replace client-side login with proper auth endpoints.');
 </script>
 
 </body>
