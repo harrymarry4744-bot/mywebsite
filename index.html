@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crystal APK Upload</title>
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #0f0f0f, #1a1a1a, #000);
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+
+        .center {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .glass-box {
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+            padding: 40px;
+            border-radius: 25px;
+
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.6);
+        }
+
+        select {
+            background: #111;
+            border: 1px solid #444;
+            color: white;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        h1 {
+            color: #4da6ff;
+            margin-bottom: 20px;
+        }
+
+        /* Dropzone */
+        #dropzone {
+            padding: 40px;
+            border-radius: 18px;
+            border: 2px dashed #4da6ff;
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        #dropzone:hover {
+            border-color: #66b3ff;
+            transform: scale(1.03);
+        }
+
+        .shake {
+            animation: shake 0.3s;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* Buttons */
+        button {
+            width: 100%;
+            background: #007bff;
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            margin-top: 25px;
+            font-size: 17px;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        button:hover {
+            background: #0066d6;
+        }
+
+        a {
+            color: #7dbdff;
+            text-decoration: none;
+            display: block;
+            margin-top: 25px;
+        }
+
+        a:hover {
+            color: #a6d3ff;
+        }
+
+        /* Progress Bar */
+        #progressBarContainer {
+            width: 100%;
+            height: 10px;
+            background: #333;
+            border-radius: 5px;
+            margin-top: 25px;
+            display: none;
+        }
+
+        #progressBar {
+            height: 10px;
+            background: #4da6ff;
+            width: 0%;
+            border-radius: 5px;
+            transition: width 0.15s linear;
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="center">
+    <div class="glass-box">
+
+        <!-- Language -->
+        <div style="text-align:right;">
+            <select id="lang">
+                <option value="en">English</option>
+                <option value="cn">中文</option>
+            </select>
+        </div>
+
+        <h1 id="title">APK Upload</h1>
+
+        <!-- Drag & Drop -->
+        <div id="dropzone">
+            <p id="droptext">Drag & Drop APK files here<br>OR Click to select</p>
+        </div>
+
+        <!-- Form -->
+        <form id="uploadForm" action="upload.php" method="post" enctype="multipart/form-data" style="display:none;">
+            <input type="file" name="files[]" id="fileInput" accept=".apk" multiple>
+            <input type="hidden" name="lang" id="langField">
+        </form>
+
+        <!-- Progress Bar -->
+        <div id="progressBarContainer">
+            <div id="progressBar"></div>
+        </div>
+
+        <button id="uploadBtn">Upload Files</button>
+
+        <a href="shared.php">View Shared Files</a>
+
+    </div>
+</div>
+
+<script>
+/* Language system */
+const langText = {
+    en: {
+        title: "APK Upload",
+        droptext: "Drag & Drop APK files here<br>OR Click to select"
+    },
+    cn: {
+        title: "上传 APK 文件",
+        droptext: "拖放 APK 文件到这里<br>或点击选择"
+    }
+};
+
+document.getElementById("lang").addEventListener("change", () => {
+    const L = document.getElementById("lang").value;
+    document.getElementById("title").innerHTML = langText[L].title;
+    document.getElementById("droptext").innerHTML = langText[L].droptext;
+});
+
+/* Drag & Drop */
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+
+dropzone.addEventListener("click", () => fileInput.click());
+
+dropzone.addEventListener("dragover", e => {
+    e.preventDefault();
+    dropzone.style.borderColor = "#66b3ff";
+    dropzone.style.transform = "scale(1.03)";
+});
+
+dropzone.addEventListener("dragleave", () => {
+    dropzone.style.borderColor = "#4da6ff";
+    dropzone.style.transform = "scale(1)";
+});
+
+dropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropzone.style.transform = "scale(1)";
+    dropzone.style.borderColor = "#4da6ff";
+
+    const files = [...e.dataTransfer.files];
+    const valid = files.filter(f => f.name.toLowerCase().endsWith(".apk"));
+
+    if (!valid.length) {
+        dropzone.classList.add("shake");
+        setTimeout(() => dropzone.classList.remove("shake"), 400);
+        alert("Only APK files allowed.");
+        return;
+    }
+
+    const dt = new DataTransfer();
+    valid.forEach(f => dt.items.add(f));
+    fileInput.files = dt.files;
+});
+
+/* Upload */
+document.getElementById("uploadBtn").addEventListener("click", () => {
+    if (!fileInput.files.length) {
+        dropzone.classList.add("shake");
+        setTimeout(() => dropzone.classList.remove("shake"), 400);
+        alert("Select at least one APK file.");
+        return;
+    }
+
+    document.getElementById("langField").value = document.getElementById("lang").value;
+
+    const formData = new FormData(document.getElementById("uploadForm"));
+    const xhr = new XMLHttpRequest();
+
+    xhr.open("POST", "upload.php");
+
+    xhr.upload.onprogress = e => {
+        document.getElementById("progressBarContainer").style.display = "block";
+
+        if (e.lengthComputable) {
+            const percent = (e.loaded / e.total) * 100;
+            document.getElementById("progressBar").style.width = percent + "%";
+        }
+    };
+
+    xhr.onload = () => {
+        if (xhr.status === 200) {
+            document.body.innerHTML = xhr.responseText;
+        } else {
+            alert("Upload failed.");
+        }
+    };
+
+    xhr.onerror = () => alert("Network error.");
+
+    xhr.send(formData);
+});
+</script>
+
+</body>
+</html>
